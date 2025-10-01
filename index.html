@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Application Wizard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: linear-gradient(120deg, #f3f4f6 0%, #e0e7ff 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 30px 0;
+            color: #111827;
+        }
+
+        .container {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 20px;
+            box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.25);
+            max-width: 850px;
+            margin: auto;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .container::before {
+            content: "";
+            position: absolute;
+            top: -50px;
+            right: -50px;
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle at center, #4f46e5 0%, transparent 70%);
+            opacity: 0.15;
+            border-radius: 50%;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            position: relative;
+        }
+
+        .step-indicator::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #e5e7eb;
+            z-index: 1;
+            margin-top: -1px;
+        }
+
+        .step-item {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e5e7eb;
+            color: #6b7280;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            position: relative;
+            z-index: 2;
+            transition: all 0.3s ease;
+        }
+
+        .step-item.active {
+            background: #4f46e5;
+            color: white;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+
+        .step-item.completed {
+            background: #10b981;
+            color: white;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+
+        .step {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.4s ease;
+        }
+
+        .step.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #4f46e5;
+            font-size: 0.95rem;
+        }
+
+        .form-control {
+            border-radius: 10px;
+            border: 1.5px solid #e5e7eb;
+            padding: 0.6rem 1rem;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .form-control:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+        }
+
+        .invalid-feedback {
+            display: none;
+            font-size: 0.8rem;
+        }
+
+        .is-invalid ~ .invalid-feedback {
+            display: block;
+            color: #ef4444;
+        }
+
+        .btn {
+            border-radius: 10px;
+            font-weight: 600;
+            padding: 0.6rem 1.4rem;
+            letter-spacing: 0.5px;
+            transition: all 0.25s ease-in-out;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn.btn-primary {
+            background: linear-gradient(135deg, #4f46e5, #3730a3);
+        }
+
+        .btn.btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .btn.btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+
+        .btn.btn-secondary {
+            background: linear-gradient(135deg, #6b7280, #4b5563);
+        }
+
+        .education-row {
+            background: #f9fafb;
+            padding: 1rem;
+            border-radius: 12px;
+            border-left: 4px solid #4f46e5;
+            margin-bottom: 1rem;
+            transition: transform 0.3s ease;
+        }
+
+        .education-row:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+        }
+
+        .img-thumbnail {
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+        }
+
+        #previewContent {
+            background: #f3f4f6;
+            border-left: 5px solid #10b981;
+            padding: 1.2rem;
+            border-radius: 12px;
+        }
+
+        #previewContent p {
+            margin-bottom: 0.6rem;
+        }
+
+        #previewContent p strong {
+            color: #4f46e5;
+        }
+
+        #previewContent ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        #previewContent ul li {
+            background: white;
+            margin: 0.4rem 0;
+            padding: 0.7rem 1rem;
+            border-radius: 8px;
+            border-left: 3px solid #4f46e5;
+            font-size: 0.9rem;
+        }
+
+        .progress {
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 6px;
+        }
+
+        .progress .progress-bar {
+            background: linear-gradient(90deg, #4f46e5, #10b981);
+            transition: width 0.4s ease;
+        }
+
+        .form-check-input:checked {
+            background-color: #10b981;
+            border-color: #10b981;
+        }
+
+        @media (max-width: 576px) {
+            .container {
+                margin: 10px;
+                padding: 1.5rem;
+            }
+
+            .btn {
+                width: 100%;
+                margin-bottom: 0.6rem;
+            }
+
+            h3 {
+                font-size: 1.2rem;
+            }
+
+            .step-indicator {
+                margin-bottom: 1rem;
+            }
+
+            .step-item {
+                width: 30px;
+                height: 30px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <h2 class="text-center mb-4">Student Application Form</h2>
+                <div class="step-indicator">
+                    <div class="step-item active" data-step="1">1</div>
+                    <div class="step-item" data-step="2">2</div>
+                    <div class="step-item" data-step="3">3</div>
+                    <div class="step-item" data-step="4">4</div>
+                </div>
+                <form id="studentForm">
+                 <!-- here is the student section -->
+                    <div id="step1" class="step active">
+                        <h3>Step 1: Basic Information</h3>
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" required>
+                            <div class="invalid-feedback">Full name is required.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="age" class="form-label">Age <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="age" min="16" max="100" required>
+                            <div class="invalid-feedback">Age must be between 16 and 100.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="email" required>
+                            <div class="invalid-feedback">A valid email address is required.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">Phone <span class="text-danger">*</span></label>
+                            <input type="tel" class="form-control" id="phone" required>
+                            <div class="invalid-feedback">Phone number is required.</div>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="next1Btn">Next</button>
+                    </div>
+
+                     <!-- here is education section -->
+<div id="step2" class="step">
+    <h3>Step 2: Education Details</h3>
+    <p>Add your educational records. At least one is required.</p>
+    <div id="educationContainer">
+       
+        <div class="education-row mb-4 p-3">
+            <div class="row mb-3">
+                <div class="col-12">
+                    <label class="form-label">School <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control school" placeholder="e.g., High School XYZ" required>
+                </div>
+            </div>
+            <div class="row mb-3">
+                <div class="col-12">
+                    <label class="form-label">Degree <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control degree" placeholder="e.g., High School Diploma" required>
+                </div>
+            </div>
+            <div class="row mb-3">
+                <div class="col-md-8">
+                    <label class="form-label">Year <span class="text-danger">*</span></label>
+                    <input type="number" class="form-control year" placeholder="e.g., 2020" required>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="button" class="btn btn-danger btn-sm remove-education w-100">Remove</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <button type="button" class="btn btn-secondary mb-3" id="addEducationBtn">Add More Education</button>
+    <div id="educationSummary" class="mt-3"></div>
+    <button type="button" class="btn btn-secondary" id="prev2Btn">Previous</button>
+    <button type="button" class="btn btn-primary" id="next2Btn">Next</button>
+</div>
+
+
+                  
+                    <div id="step3" class="step">
+                        <h3>Step 3: Upload Documents</h3>
+                        <p>Upload the required files. All are mandatory.</p>
+                        <div class="mb-3">
+                            <label for="photo" class="form-label">Photo (JPG, PNG) <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control" id="photo" accept="image/jpeg,image/png" required>
+                            <img id="photoPreview" class="img-thumbnail mt-2 d-none" style="max-width: 200px; max-height: 200px;" alt="Photo Preview">
+                            <div class="invalid-feedback">Please upload a photo.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="signature" class="form-label">Signature (JPG, PNG) <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control" id="signature" accept="image/jpeg,image/png" required>
+                            <img id="signaturePreview" class="img-thumbnail mt-2 d-none" style="max-width: 200px; max-height: 200px;" alt="Signature Preview">
+                            <div class="invalid-feedback">Please upload a signature.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="document" class="form-label">Document (PDF) <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control" id="document" accept=".pdf" required>
+                            <div id="documentName" class="mt-2 text-muted"></div>
+                            <div class="invalid-feedback">Please upload a PDF document.</div>
+                        </div>
+                        <button type="button" class="btn btn-secondary" id="prev3Btn">Previous</button>
+                        <button type="button" class="btn btn-primary" id="next3Btn">Next</button>
+                    </div>
+
+                     <!-- Preview & Acknowledgment  -->
+                    <div id="step4" class="step">
+                        <h3>Step 4: Review & Submit</h3>
+                        <div id="previewContent" class="mb-4 p-3 border rounded"></div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="acknowledge" required>
+                            <label class="form-check-label" for="acknowledge">
+                                I acknowledge that the information provided is true, accurate, and complete. I understand that any false information may lead to rejection.
+                            </label>
+                            <div class="invalid-feedback">You must acknowledge to submit.</div>
+                        </div>
+                        <button type="button" class="btn btn-secondary" id="prev4Btn">Previous</button>
+                        <button type="button" class="btn btn-success" id="submitBtn" disabled>Submit & Download PDF</button>
+                    </div>
+                </form>
+                <div class="progress mt-4" style="height: 5px;">
+                    <div class="progress-bar bg-primary" role="progressbar" style="width: 25%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+
+</body>
+</html>
